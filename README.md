@@ -36,7 +36,7 @@ npm run build
 - `app/components/site-header.tsx` — shared header and mobile navigation
 - `app/volunteer/page.tsx` — multi-step volunteer interest form
 - `app/volunteer/layout.tsx` — volunteer page metadata
-- `app/api/volunteer/route.ts` — validates form posts and delivers them by email
+- `app/api/volunteer/route.ts` — validates form posts and prepares them for FormSubmit delivery
 - `app/not-found.tsx` — branded 404 page
 - `app/globals.css` — design tokens, layout, responsive rules, and motion
 - `app/layout.tsx` — document metadata, structured data, and font loading

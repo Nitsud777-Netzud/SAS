@@ -117,7 +117,7 @@ export async function POST(request: Request) {
 
   const record = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
   if (typeof record.website === "string" && record.website.trim().length > 0) {
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, skipped: true });
   }
 
   const inbox = process.env.VOLUNTEER_INBOX?.trim() || DEFAULT_VOLUNTEER_INBOX;

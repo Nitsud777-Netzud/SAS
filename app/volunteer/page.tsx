@@ -20,6 +20,7 @@ type FieldKey = keyof Answers;
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type VolunteerResponse = {
   ok?: boolean;
+  skipped?: boolean;
   error?: string;
   fallbackEmail?: string;
   delivery?: { endpoint?: string; payload?: Record<string, string> };
@@ -267,8 +268,16 @@ export default function VolunteerPage() {
       return;
     }
 
-    const delivery = data.delivery;
-    if (delivery?.endpoint && delivery.payload) {
+    if (data.skipped !== true) {
+      const delivery = data.delivery;
+      if (!delivery?.endpoint || !delivery.payload) {
+        setSubmitState("idle");
+        setFallbackEmail(typeof data.fallbackEmail === "string" ? data.fallbackEmail : "");
+        focusNoticeOnRender.current = true;
+        setNotice("We could not send your answers right now. Please try again, or email your answers instead.");
+        return;
+      }
+
       let delivered = false;
       try {
         const deliveryResponse = await fetch(delivery.endpoint, {
