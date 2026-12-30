@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const DEFAULT_VOLUNTEER_INBOX = "mockgovacc@gmail.com";
+const DEFAULT_VOLUNTEER_INBOX = "studentsagainstsurveillance1@gmail.com";
 const DEFAULT_SITE_ORIGIN = "https://sas-ashen.vercel.app";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;

@@ -50,7 +50,7 @@ The site does not invent contact details, social profiles, research citations, o
 
 The form posts to `/api/volunteer`. That route validates the answers, applies a honeypot and a basic in-memory rate limit, and sends the entry to FormSubmit, which emails the configured inbox.
 
-- `VOLUNTEER_INBOX` — optional destination inbox. Defaults to `mockgovacc@gmail.com`.
+- `VOLUNTEER_INBOX` — optional destination inbox. Defaults to `studentsagainstsurveillance1@gmail.com`.
 - `VOLUNTEER_FORM_ORIGIN` — optional origin sent to FormSubmit. Defaults to `https://sas-ashen.vercel.app`.
 - `VOLUNTEER_FORM_ENDPOINT` — optional delivery endpoint override for local testing.
 - `NEXT_PUBLIC_SITE_URL` — optional public site URL used in metadata, `robots.txt`, and the sitemap. Defaults to `https://sas-ashen.vercel.app`.
