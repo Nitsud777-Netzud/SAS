@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 const DEFAULT_VOLUNTEER_INBOX = "studentsagainstsurveillance1@gmail.com";
-const DEFAULT_SITE_ORIGIN = "https://sas-ashen.vercel.app";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -132,8 +131,7 @@ export async function POST(request: Request) {
   }
   const data = parsed.data;
 
-  const origin = (process.env.VOLUNTEER_FORM_ORIGIN?.trim() || DEFAULT_SITE_ORIGIN).replace(/\/$/, "");
-  const endpoint = process.env.VOLUNTEER_FORM_ENDPOINT?.trim() || `https://formsubmit.co/ajax/${encodeURIComponent(inbox)}`;
+  const endpoint = `https://formsubmit.co/ajax/${encodeURIComponent(inbox)}`;
   const emailPayload = {
     _subject: `Volunteer interest from ${data.name}`,
     _template: "table",
@@ -150,57 +148,5 @@ export async function POST(request: Request) {
     Motivation: data.motivation,
   };
 
-  let delivered = false;
-  let debugInfo: Record<string, unknown> | undefined;
-  try {
-    const upstream = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "Accept-Language": "en-US,en;q=0.9",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        Origin: origin,
-        Referer: `${origin}/volunteer`,
-      },
-      body: JSON.stringify(emailPayload),
-      cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
-    });
-    const rawText = await upstream.text();
-    let result: { success?: unknown; message?: unknown } | null = null;
-    try {
-      result = JSON.parse(rawText) as { success?: unknown; message?: unknown };
-    } catch {
-      result = null;
-    }
-    delivered = upstream.ok && (result?.success === true || result?.success === "true");
-    if (!delivered) {
-      debugInfo = {
-        status: upstream.status,
-        contentType: upstream.headers.get("content-type"),
-        message: typeof result?.message === "string" ? result.message : rawText.slice(0, 300),
-        endpoint,
-        origin,
-      };
-      console.error("Volunteer delivery failed:", upstream.status, typeof result?.message === "string" ? result.message : rawText.slice(0, 300));
-    }
-  } catch (error) {
-    debugInfo = { error: error instanceof Error ? error.message : "Unknown error", endpoint, origin };
-    console.error("Volunteer delivery error:", error instanceof Error ? error.message : "Unknown error");
-  }
-
-  if (!delivered) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "We could not send your answers right now. Please try again, or email your answers instead.",
-        fallbackEmail: inbox,
-        debug: debugInfo,
-      },
-      { status: 502 },
-    );
-  }
-
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, fallbackEmail: inbox, delivery: { endpoint, payload: emailPayload } });
 }

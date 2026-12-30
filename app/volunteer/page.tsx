@@ -18,6 +18,12 @@ type Answers = {
 
 type FieldKey = keyof Answers;
 type FieldErrors = Partial<Record<FieldKey, string>>;
+type VolunteerResponse = {
+  ok?: boolean;
+  error?: string;
+  fallbackEmail?: string;
+  delivery?: { endpoint?: string; payload?: Record<string, string> };
+};
 
 const initialAnswers: Answers = {
   name: "",
@@ -238,26 +244,54 @@ export default function VolunteerPage() {
     setNotice("");
     setFallbackEmail("");
     setSubmitState("submitting");
+
+    let data: VolunteerResponse | null = null;
     try {
       const response = await fetch("/api/volunteer", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ ...answers, website: honeypot }),
       });
-      const data = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; fallbackEmail?: string } | null;
-      if (response.ok && data?.ok) {
-        setSubmitState("success");
+      data = (await response.json().catch(() => null)) as VolunteerResponse | null;
+      if (!response.ok || !data?.ok) {
+        setSubmitState("idle");
+        setFallbackEmail(typeof data?.fallbackEmail === "string" ? data.fallbackEmail : "");
+        focusNoticeOnRender.current = true;
+        setNotice(data?.error ?? "We could not send your answers right now. Please try again.");
         return;
       }
-      setSubmitState("idle");
-      setFallbackEmail(typeof data?.fallbackEmail === "string" ? data.fallbackEmail : "");
-      focusNoticeOnRender.current = true;
-      setNotice(data?.error ?? "We could not send your answers right now. Please try again.");
     } catch {
       setSubmitState("idle");
       focusNoticeOnRender.current = true;
       setNotice("We could not reach the server. Check your connection and try again.");
+      return;
     }
+
+    const delivery = data.delivery;
+    if (delivery?.endpoint && delivery.payload) {
+      let delivered = false;
+      try {
+        const deliveryResponse = await fetch(delivery.endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(delivery.payload),
+          signal: AbortSignal.timeout(15_000),
+        });
+        const result = (await deliveryResponse.json().catch(() => null)) as { success?: unknown } | null;
+        delivered = deliveryResponse.ok && (result?.success === true || result?.success === "true");
+      } catch {
+        delivered = false;
+      }
+      if (!delivered) {
+        setSubmitState("idle");
+        setFallbackEmail(typeof data.fallbackEmail === "string" ? data.fallbackEmail : "");
+        focusNoticeOnRender.current = true;
+        setNotice("We could not send your answers right now. Please try again, or email your answers instead.");
+        return;
+      }
+    }
+
+    setSubmitState("success");
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
