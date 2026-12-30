@@ -151,12 +151,15 @@ export async function POST(request: Request) {
   };
 
   let delivered = false;
+  let debugInfo: Record<string, unknown> | undefined;
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "Accept-Language": "en-US,en;q=0.9",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         Origin: origin,
         Referer: `${origin}/volunteer`,
       },
@@ -164,12 +167,26 @@ export async function POST(request: Request) {
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     });
-    const result = (await upstream.json().catch(() => null)) as { success?: unknown; message?: unknown } | null;
+    const rawText = await upstream.text();
+    let result: { success?: unknown; message?: unknown } | null = null;
+    try {
+      result = JSON.parse(rawText) as { success?: unknown; message?: unknown };
+    } catch {
+      result = null;
+    }
     delivered = upstream.ok && (result?.success === true || result?.success === "true");
     if (!delivered) {
-      console.error("Volunteer delivery failed:", upstream.status, typeof result?.message === "string" ? result.message : "No response");
+      debugInfo = {
+        status: upstream.status,
+        contentType: upstream.headers.get("content-type"),
+        message: typeof result?.message === "string" ? result.message : rawText.slice(0, 300),
+        endpoint,
+        origin,
+      };
+      console.error("Volunteer delivery failed:", upstream.status, typeof result?.message === "string" ? result.message : rawText.slice(0, 300));
     }
   } catch (error) {
+    debugInfo = { error: error instanceof Error ? error.message : "Unknown error", endpoint, origin };
     console.error("Volunteer delivery error:", error instanceof Error ? error.message : "Unknown error");
   }
 
@@ -179,6 +196,7 @@ export async function POST(request: Request) {
         ok: false,
         error: "We could not send your answers right now. Please try again, or email your answers instead.",
         fallbackEmail: inbox,
+        debug: debugInfo,
       },
       { status: 502 },
     );
